@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منشئ السيرة الذاتية الذكي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            background-color: #f9f6f2;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 48px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .heading {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 40px;
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        .cv-form {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            width: 100%;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            text-align: right;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            font-size: 1rem;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 8px;
+            background: white;
+            color: #2c3e50;
+            transition: all 0.3s ease;
+            direction: rtl;
+            text-align: right;
+            width: 100%;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .submit-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 56px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            margin-top: 8px;
+            width: 100%;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-button:active {
+            transform: translateY(0);
+        }
+
+        .submit-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 24px;
+            font-size: 1.1rem;
+            color: #667eea;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .loading-dots {
+            display: inline-block;
+            width: 1em;
+            text-align: right;
+        }
+
+        .loading-dots::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% {
+                content: '';
+            }
+            40% {
+                content: '.';
+            }
+            60% {
+                content: '..';
+            }
+            80%, 100% {
+                content: '...';
+            }
+        }
+
+        .results-container {
+            margin-top: 32px;
+            display: none;
+            flex-direction: column;
+        }
+
+        .results-container.active {
+            display: flex;
+        }
+
+        .tabs-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e8e8e8;
+        }
+
+        .tab-button {
+            background: transparent;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #5a6c7d;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            position: relative;
+            top: 2px;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            padding: 24px;
+            direction: rtl;
+            text-align: right;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .result-box p {
+            font-size: 1rem;
+            line-height: 1.8;
+            color: #2c3e50;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            margin: 0;
+        }
+
+        .pdf-button-container {
+            margin-top: 16px;
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .pdf-button {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            box-shadow: 0 2px 10px rgba(40, 167, 69, 0.3);
+        }
+
+        .pdf-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .pdf-button:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            background: #fee;
+            border: 2px solid #fcc;
+            color: #c33;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        /* Mobile Styles */
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+                align-items: flex-start;
+            }
+
+            .card {
+                padding: 36px 28px;
+                border-radius: 12px;
+                max-width: 100%;
+            }
+
+            .heading {
+                font-size: 1.9rem;
+                margin-bottom: 32px;
+            }
+
+            .cv-form {
+                gap: 20px;
+            }
+
+            .form-group input,
+            .form-group textarea {
+                padding: 10px 14px;
+                font-size: 0.95rem;
+            }
+
+            .submit-button {
+                padding: 16px 44px;
+                font-size: 1.05rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 28px 20px;
+            }
+
+            .heading {
+                font-size: 1.6rem;
+                margin-bottom: 24px;
+            }
+
+            .cv-form {
+                gap: 18px;
+            }
+
+            .form-group label {
+                font-size: 0.95rem;
+            }
+
+            .form-group input,
+            .form-group textarea {
+                padding: 10px 12px;
+                font-size: 0.9rem;
+            }
+
+            .submit-button {
+                padding: 14px 36px;
+                font-size: 1rem;
+            }
+
+            .tabs-header {
+                gap: 4px;
+                margin-bottom: 16px;
+            }
+
+            .tab-button {
+                padding: 10px 16px;
+                font-size: 0.95rem;
+            }
+
+            .result-box {
+                padding: 20px;
+                max-height: 400px;
+            }
+
+            .result-box p {
+                font-size: 0.95rem;
+            }
+
+            .pdf-button {
+                padding: 10px 24px;
+                font-size: 0.95rem;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1 class="heading">منشئ السيرة الذاتية الذكي</h1>
+        
+        <form class="cv-form" id="cvForm">
+            <div class="form-group">
+                <label for="fullName">الاسم الكامل</label>
+                <input type="text" id="fullName" name="fullName" placeholder="أدخل اسمك الكامل" required>
+            </div>
+
+            <div class="form-group">
+                <label for="jobTitle">المسمى الوظيفي</label>
+                <input type="text" id="jobTitle" name="jobTitle" placeholder="مثال: مطور برمجيات" required>
+            </div>
+
+            <div class="form-group">
+                <label for="workExperience">الخبرات العملية</label>
+                <textarea id="workExperience" name="workExperience" placeholder="اذكر خبراتك العملية السابقة بالتفصيل..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="education">المؤهلات الأكاديمية</label>
+                <textarea id="education" name="education" placeholder="اذكر مؤهلاتك الأكاديمية والشهادات..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="skills">المهارات</label>
+                <textarea id="skills" name="skills" placeholder="اذكر مهاراتك التقنية والشخصية..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="languages">اللغات</label>
+                <input type="text" id="languages" name="languages" placeholder="مثال: العربية (اللغة الأم)، الإنجليزية (متقدم)" required>
+            </div>
+
+            <div class="form-group">
+                <label for="applyingFor">الوظيفة المتقدم إليها</label>
+                <input type="text" id="applyingFor" name="applyingFor" placeholder="مثال: مطور Full Stack" required>
+            </div>
+
+            <button type="submit" class="submit-button" id="submitBtn">أنشئ سيرتي الذاتية الآن</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <span>جاري إنشاء السيرة الذاتية</span><span class="loading-dots"></span>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="results-container" id="resultsContainer">
+            <div class="tabs-header">
+                <button class="tab-button active" data-tab="cv" id="cvTab">السيرة الذاتية</button>
+                <button class="tab-button" data-tab="coverLetter" id="coverLetterTab">خطاب التقديم</button>
+            </div>
+
+            <div class="tab-content active" id="cvTabContent">
+                <div class="result-box" id="cvResultBox">
+                    <p id="cvResult"></p>
+                </div>
+                <div class="pdf-button-container">
+                    <button class="pdf-button" onclick="downloadPDF('cv')">تحميل PDF</button>
+                </div>
+            </div>
+
+            <div class="tab-content" id="coverLetterTabContent">
+                <div class="result-box" id="coverLetterResultBox">
+                    <p id="coverLetterResult"></p>
+                </div>
+                <div class="pdf-button-container">
+                    <button class="pdf-button" onclick="downloadPDF('coverLetter')">تحميل PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'YOUR_OPENAI_API_KEY_HERE'; // استبدل بمفتاح API الخاص بك
+        const API_URL = 'https://api.openai.com/v1/chat/completions';
+
+        const form = document.getElementById('cvForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const cvResult = document.getElementById('cvResult');
+        const coverLetterResult = document.getElementById('coverLetterResult');
+        const errorMessage = document.getElementById('errorMessage');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // جمع قيم النموذج
+            const formData = {
+                fullName: document.getElementById('fullName').value,
+                jobTitle: document.getElementById('jobTitle').value,
+                workExperience: document.getElementById('workExperience').value,
+                education: document.getElementById('education').value,
+                skills: document.getElementById('skills').value,
+                languages: document.getElementById('languages').value,
+                applyingFor: document.getElementById('applyingFor').value
+            };
+
+            // إخفاء النتائج السابقة والأخطاء
+            resultsContainer.classList.remove('active');
+            errorMessage.classList.remove('active');
+            
+            // عرض التحميل وتعطيل الزر
+            loading.classList.add('active');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري المعالجة...';
+
+            try {
+                // إنشاء السيرة الذاتية
+                const cvPrompt = `أنشئ سيرة ذاتية احترافية بالعربية بناءً على المعلومات التالية:
+
+الاسم الكامل: ${formData.fullName}
+المسمى الوظيفي: ${formData.jobTitle}
+الخبرات العملية: ${formData.workExperience}
+المؤهلات الأكاديمية: ${formData.education}
+المهارات: ${formData.skills}
+اللغات: ${formData.languages}
+
+يرجى تنظيم السيرة الذاتية بالأقسام التالية بالترتيب:
+1. المعلومات الشخصية
+2. المؤهلات الأكاديمية
+3. الخبرات العملية
+4. المهارات
+5. اللغات
+
+اجعله احترافي، واضح، ومنظم بشكل جيد.`;
+
+                // إنشاء خطاب التقديم
+                const coverLetterPrompt = `اكتب خطاب تقديم احترافي بالعربية للوظيفة: ${formData.applyingFor}
+
+المعلومات الشخصية:
+الاسم: ${formData.fullName}
+المسمى الوظيفي الحالي: ${formData.jobTitle}
+الخبرات: ${formData.workExperience}
+المهارات: ${formData.skills}
+
+اجعل الخطاب رسمي، مختصر، ومهذب. يجب أن يبرز المهارات والخبرات ذات الصلة بالوظيفة المتقدم إليها.`;
+
+                // إرسال طلبات OpenAI
+                const [cvResponse, coverLetterResponse] = await Promise.all([
+                    callOpenAI(cvPrompt),
+                    callOpenAI(coverLetterPrompt)
+                ]);
+
+                // عرض النتائج
+                cvResult.textContent = cvResponse;
+                coverLetterResult.textContent = coverLetterResponse;
+                resultsContainer.classList.add('active');
+                
+                // التمرير إلى النتائج
+                resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            } catch (error) {
+                console.error('Error:', error);
+                errorMessage.textContent = `حدث خطأ: ${error.message}. تأكد من صحة مفتاح API وإعدادات الاتصال.`;
+                errorMessage.classList.add('active');
+            } finally {
+                // إخفاء التحميل وتمكين الزر
+                loading.classList.remove('active');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'أنشئ سيرتي الذاتية الآن';
+            }
+        });
+
+        async function callOpenAI(prompt) {
+            if (API_KEY === 'YOUR_OPENAI_API_KEY_HERE') {
+                throw new Error('يرجى إضافة مفتاح OpenAI API في الكود');
+            }
+
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: 'gpt-4',
+                    messages: [
+                        {
+                            role: 'system',
+                            content: 'أنت مساعد محترف لكتابة السير الذاتية وخطابات التقديم باللغة العربية. كن دقيقاً واحترافياً.'
+                        },
+                        {
+                            role: 'user',
+                            content: prompt
+                        }
+                    ],
+                    temperature: 0.7,
+                    max_tokens: 2000
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error?.message || `خطأ في الاتصال: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                throw new Error('رد غير متوقع من API');
+            }
+
+            return data.choices[0].message.content.trim();
+        }
+
+        // Tab switching functionality
+        const cvTab = document.getElementById('cvTab');
+        const coverLetterTab = document.getElementById('coverLetterTab');
+        const cvTabContent = document.getElementById('cvTabContent');
+        const coverLetterTabContent = document.getElementById('coverLetterTabContent');
+
+        cvTab.addEventListener('click', () => {
+            cvTab.classList.add('active');
+            coverLetterTab.classList.remove('active');
+            cvTabContent.classList.add('active');
+            coverLetterTabContent.classList.remove('active');
+        });
+
+        coverLetterTab.addEventListener('click', () => {
+            coverLetterTab.classList.add('active');
+            cvTab.classList.remove('active');
+            coverLetterTabContent.classList.add('active');
+            cvTabContent.classList.remove('active');
+        });
+
+        // PDF download function
+        async function downloadPDF(type) {
+            const isCV = type === 'cv';
+            const resultElement = isCV ? document.getElementById('cvResultBox') : document.getElementById('coverLetterResultBox');
+            const fileName = isCV ? 'cv.pdf' : 'cover-letter.pdf';
+
+            if (!resultElement || !resultElement.textContent.trim()) {
+                alert('لا يوجد محتوى للتحميل');
+                return;
+            }
+
+            // Create a temporary container for PDF generation
+            const pdfContainer = document.createElement('div');
+            pdfContainer.style.padding = '40px';
+            pdfContainer.style.direction = 'rtl';
+            pdfContainer.style.textAlign = 'right';
+            pdfContainer.style.fontFamily = "'Tajawal', 'Cairo', sans-serif";
+            pdfContainer.style.backgroundColor = 'white';
+            pdfContainer.style.color = '#2c3e50';
+            pdfContainer.style.lineHeight = '1.8';
+            
+            // Clone the content
+            const content = document.createElement('div');
+            content.textContent = resultElement.textContent;
+            content.style.whiteSpace = 'pre-wrap';
+            content.style.wordWrap = 'break-word';
+            pdfContainer.appendChild(content);
+
+            // Append to body temporarily (hidden)
+            pdfContainer.style.position = 'absolute';
+            pdfContainer.style.left = '-9999px';
+            document.body.appendChild(pdfContainer);
+
+            try {
+                const opt = {
+                    margin: [15, 15, 15, 15],
+                    filename: fileName,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { 
+                        unit: 'mm', 
+                        format: 'a4', 
+                        orientation: 'portrait',
+                        compress: true
+                    }
+                };
+
+                await html2pdf().set(opt).from(pdfContainer).save();
+            } catch (error) {
+                console.error('PDF generation error:', error);
+                alert('حدث خطأ أثناء إنشاء PDF. يرجى المحاولة مرة أخرى.');
+            } finally {
+                // Remove temporary container
+                document.body.removeChild(pdfContainer);
+            }
+        }
+    </script>
+</body>
+</html>
